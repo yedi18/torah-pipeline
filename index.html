@@ -235,7 +235,7 @@
             <p class="tut-links" data-i18n="ivritLinks">קישורים שימושיים: <a href="https://www.ivrit.ai" target="_blank" rel="noopener">האתר הרשמי של ivrit.ai</a> · <a href="https://www.youtube.com/watch?v=xr8RQRFERLs" target="_blank" rel="noopener">🎬 סרטון הסבר מצולם</a></p>
             <div class="tutorial-step"><div class="step-number">1</div><div class="step-content"><strong data-i18n="ivritS1t">פתיחת חשבון ב-RunPod</strong><p data-i18n="ivritS1p">היכנסו ל-<a href="https://www.runpod.io/console/serverless" target="_blank" rel="noopener">RunPod Serverless</a> והתחברו (אפשר עם חשבון Google).</p></div></div>
             <div class="tutorial-step"><div class="step-number">2</div><div class="step-content"><strong data-i18n="ivritS2t">טעינת קרדיט קטן</strong><p data-i18n="ivritS2p">בעמוד <strong>Billing</strong> מוסיפים סכום קטן. השירות מחויב לפי שימוש, וגם סכום נמוך מספיק להרבה שעות תמלול.</p></div></div>
-            <div class="tutorial-step"><div class="step-number">3</div><div class="step-content"><strong data-i18n="ivritS3t">פריסת המנוע (Deploy בלחיצה)</strong><p data-i18n="ivritS3p">בשורת החיפוש של RunPod חפשו <strong>ivrit</strong>, פתחו את התבנית הרשמית של ivrit.ai ולחצו <strong>Deploy</strong>. מומלץ לבחור את ה-GPU הזול ביותר ולהגדיר <strong>Active Workers = 0</strong> — כך תשלמו רק על זמן תמלול בפועל. לוחצים <strong>Create</strong> וממתינים כדקה שהמנוע יעלה.</p></div></div>
+            <div class="tutorial-step"><div class="step-number">3</div><div class="step-content"><strong data-i18n="ivritS3t">פריסת המנוע (Deploy בלחיצה)</strong><p data-i18n="ivritS3p">בשורת החיפוש של RunPod חפשו <strong>ivrit</strong>, פתחו את התבנית הרשמית של ivrit.ai ולחצו <strong>Deploy</strong>. מומלץ לבחור את ה-GPU הזול ביותר ולהגדיר <strong>Active Workers = 0</strong> — כך תשלמו רק על זמן תמלול בפועל. חשוב: <strong>Max Workers</strong> חייב להיות 1 לפחות, אחרת ה-Endpoint מושהה ולא יתמלל. לוחצים <strong>Create</strong> וממתינים כדקה שהמנוע יעלה.</p></div></div>
             <div class="tutorial-step"><div class="step-number">4</div><div class="step-content"><strong data-i18n="ivritS4t">העתקת מפתח ה-API</strong><p data-i18n="ivritS4p">בתפריט הצדדי נכנסים ל-<strong>Settings → API Keys</strong>, לוחצים <strong>Create API Key</strong>, מעתיקים את המפתח ומדביקים בשדה <strong>API Key</strong> למעלה. שימו לב: המפתח מוצג פעם אחת בלבד.</p></div></div>
             <div class="tutorial-step"><div class="step-number">5</div><div class="step-content"><strong data-i18n="ivritS5t">העתקת מזהה ה-Endpoint</strong><p data-i18n="ivritS5p">חוזרים ללשונית <strong>Serverless</strong>, פותחים את ה-Endpoint שיצרתם, ומעתיקים את ה-<strong>Endpoint ID</strong> (מזהה קצר שמופיע מתחת לשם) לשדה <strong>Endpoint ID</strong> למעלה.</p></div></div>
             <div class="tutorial-step"><div class="step-number">6</div><div class="step-content"><strong data-i18n="ivritS6t">שמירה</strong><p data-i18n="ivritS6p">לוחצים על <strong>שמור מפתחות API</strong> — וזהו, אפשר להתחיל לתמלל.</p></div></div>
@@ -374,7 +374,7 @@ const T = {
     ivritLinks: 'קישורים שימושיים: <a href="https://www.ivrit.ai" target="_blank" rel="noopener">האתר הרשמי של ivrit.ai</a> · <a href="https://www.youtube.com/watch?v=xr8RQRFERLs" target="_blank" rel="noopener">🎬 סרטון הסבר מצולם</a>',
     ivritS1t: 'פתיחת חשבון ב-RunPod', ivritS1p: 'היכנסו ל-<a href="https://www.runpod.io/console/serverless" target="_blank" rel="noopener">RunPod Serverless</a> והתחברו (אפשר עם חשבון Google).',
     ivritS2t: 'טעינת קרדיט קטן', ivritS2p: 'בעמוד <strong>Billing</strong> מוסיפים סכום קטן. השירות מחויב לפי שימוש, וגם סכום נמוך מספיק להרבה שעות תמלול.',
-    ivritS3t: 'פריסת המנוע (Deploy בלחיצה)', ivritS3p: 'בשורת החיפוש של RunPod חפשו <strong>ivrit</strong>, פתחו את התבנית הרשמית של ivrit.ai ולחצו <strong>Deploy</strong>. מומלץ לבחור את ה-GPU הזול ביותר ולהגדיר <strong>Active Workers = 0</strong> — כך תשלמו רק על זמן תמלול בפועל. לוחצים <strong>Create</strong> וממתינים כדקה שהמנוע יעלה.',
+    ivritS3t: 'פריסת המנוע (Deploy בלחיצה)', ivritS3p: 'בשורת החיפוש של RunPod חפשו <strong>ivrit</strong>, פתחו את התבנית הרשמית של ivrit.ai ולחצו <strong>Deploy</strong>. מומלץ לבחור את ה-GPU הזול ביותר ולהגדיר <strong>Active Workers = 0</strong> — כך תשלמו רק על זמן תמלול בפועל. חשוב: <strong>Max Workers</strong> חייב להיות 1 לפחות, אחרת ה-Endpoint מושהה ולא יתמלל. לוחצים <strong>Create</strong> וממתינים כדקה שהמנוע יעלה.',
     ivritS4t: 'העתקת מפתח ה-API', ivritS4p: 'בתפריט הצדדי נכנסים ל-<strong>Settings → API Keys</strong>, לוחצים <strong>Create API Key</strong>, מעתיקים את המפתח ומדביקים בשדה <strong>API Key</strong> למעלה. שימו לב: המפתח מוצג פעם אחת בלבד.',
     ivritS5t: 'העתקת מזהה ה-Endpoint', ivritS5p: 'חוזרים ללשונית <strong>Serverless</strong>, פותחים את ה-Endpoint שיצרתם, ומעתיקים את ה-<strong>Endpoint ID</strong> (מזהה קצר שמופיע מתחת לשם) לשדה <strong>Endpoint ID</strong> למעלה.',
     ivritS6t: 'שמירה', ivritS6p: 'לוחצים על <strong>שמור מפתחות API</strong> — וזהו, אפשר להתחיל לתמלל.',
@@ -410,6 +410,9 @@ const T = {
     emptyTitle: 'עדיין אין תמלולים', emptySub: 'התמלולים שלכם יופיעו כאן',
     invalidUrl: 'קישור YouTube לא תקין', timeoutMsg: 'תם הזמן הקצוב להמרה', txFailed: 'התמלול נכשל',
     missingIvrit: 'חסרים מפתחות ivrit.ai — עברו להגדרות', missingRapid: 'חסר מפתח RapidAPI — עברו להגדרות',
+    rpPaused: 'ה-Endpoint ב-RunPod מושהה (Max Workers = 0). היכנסו ל-RunPod → Serverless → ה-Endpoint → Edit, הגדירו Max Workers = 1 לפחות (Active Workers יכול להישאר 0), ובדקו שיש יתרה בחשבון.',
+    rpTooLarge: 'הקובץ גדול מדי לשליחה ישירה ל-RunPod (עד כ-10MB). נסו קובץ קצר/דחוס יותר (MP3 במקום WAV), או השתמשו בקישור YouTube.',
+    rpNetwork: 'אין חיבור ל-RunPod — בדקו את החיבור לאינטרנט ונסו שוב.',
     confirmClear: 'למחוק את כל ההיסטוריה והסטטיסטיקה?', srcRecord: 'הקלטה', srcUpload: 'קובץ', srcLink: 'יוטיוב',
     apiKeysTitle: '🔑 מפתחות API', howToGetIvrit: 'איך משיגים את המפתחות של ivrit.ai?', howToGetRapid: 'איך משיגים מפתח RapidAPI חינמי?',
     privacyNote: '🔒 המפתחות נשמרים אך ורק בדפדפן שלכם (localStorage) ונשלחים ישירות לשירותים (RunPod / RapidAPI) — הם לא עוברים בשום שרת שלנו. השירותים פועלים בתשלום לפי שימוש.',
@@ -445,7 +448,7 @@ const T = {
     ivritLinks: 'Useful links: <a href="https://www.ivrit.ai" target="_blank" rel="noopener">official ivrit.ai site</a> · <a href="https://www.youtube.com/watch?v=xr8RQRFERLs" target="_blank" rel="noopener">🎬 video walkthrough</a>',
     ivritS1t: 'Create a RunPod account', ivritS1p: 'Go to <a href="https://www.runpod.io/console/serverless" target="_blank" rel="noopener">RunPod Serverless</a> and sign in (Google works too).',
     ivritS2t: 'Add a small amount of credit', ivritS2p: 'On the <strong>Billing</strong> page add a small amount. The service is pay-as-you-go, and even a low amount covers many hours of transcription.',
-    ivritS3t: 'Deploy the engine (one click)', ivritS3p: 'In RunPod\'s search box, search for <strong>ivrit</strong>, open the official ivrit.ai template and click <strong>Deploy</strong>. Pick the cheapest GPU and set <strong>Active Workers = 0</strong> — so you only pay for actual transcription time. Click <strong>Create</strong> and wait about a minute for the engine to come up.',
+    ivritS3t: 'Deploy the engine (one click)', ivritS3p: 'In RunPod\'s search box, search for <strong>ivrit</strong>, open the official ivrit.ai template and click <strong>Deploy</strong>. Pick the cheapest GPU and set <strong>Active Workers = 0</strong> — so you only pay for actual transcription time. Important: <strong>Max Workers</strong> must be at least 1, otherwise the endpoint is paused and won\'t transcribe. Click <strong>Create</strong> and wait about a minute for the engine to come up.',
     ivritS4t: 'Copy the API Key', ivritS4p: 'In the side menu go to <strong>Settings → API Keys</strong>, click <strong>Create API Key</strong>, copy it and paste it into the <strong>API Key</strong> field above. Note: the key is shown only once.',
     ivritS5t: 'Copy the Endpoint ID', ivritS5p: 'Go back to the <strong>Serverless</strong> tab, open the endpoint you created, and copy its <strong>Endpoint ID</strong> (the short id shown under its name) into the <strong>Endpoint ID</strong> field above.',
     ivritS6t: 'Save', ivritS6p: 'Click <strong>Save API keys</strong> — that’s it, you can start transcribing.',
@@ -480,6 +483,9 @@ const T = {
     emptyTitle: 'No transcriptions yet', emptySub: 'Your transcriptions will appear here',
     invalidUrl: 'Invalid YouTube URL', timeoutMsg: 'Conversion timed out', txFailed: 'Transcription failed',
     missingIvrit: 'Missing ivrit.ai keys — go to Settings', missingRapid: 'Missing RapidAPI key — go to Settings',
+    rpPaused: 'Your RunPod endpoint is paused (Max Workers = 0). In RunPod → Serverless → your endpoint → Edit, set Max Workers to at least 1 (Active Workers can stay 0), and check your account has credit.',
+    rpTooLarge: 'The file is too large to send directly to RunPod (about 10MB max). Try a shorter/compressed file (MP3 instead of WAV), or use a YouTube link.',
+    rpNetwork: 'Can\'t reach RunPod — check your internet connection and try again.',
     confirmClear: 'Clear all history and stats?', srcRecord: 'Record', srcUpload: 'File', srcLink: 'YouTube',
     apiKeysTitle: '🔑 API keys', howToGetIvrit: 'How do I get the ivrit.ai keys?', howToGetRapid: 'How do I get a free RapidAPI key?',
     privacyNote: '🔒 Your keys are stored only in your own browser (localStorage) and sent directly to the services (RunPod / RapidAPI) — they never pass through any server of ours. These services are paid, per-usage.',
@@ -663,7 +669,7 @@ async function startTranscription() {
   showLoading('t', t('statusUploading')); setProgress('t', 25);
 
   try {
-    const text = await transcribeViaRunpod(base64, cfg, (msg, pct) => setLoad('t', msg, pct));
+    const text = await transcribeViaRunpod({ blob: base64 }, cfg, (msg, pct) => setLoad('t', msg, pct));
     hideLoading('t');
     showTranscript(text);
     state.stats.transcriptions++;
@@ -678,19 +684,22 @@ async function startTranscription() {
   state.busy = false; document.getElementById('transcribe-btn').disabled = false;
 }
 
-async function transcribeViaRunpod(base64, cfg, onStatus, basePct) {
+// RunPod rejects /run bodies above ~10MB; base64 adds ~33%, so cap the raw audio well below that.
+const RUNPOD_MAX_BLOB_CHARS = 9.5 * 1024 * 1024;
+
+// `audio` is either { blob: base64 } or { url } — the ivrit.ai worker accepts both,
+// and a URL lets RunPod pull large files itself (no browser download, no size limit).
+async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
   basePct = basePct || 40;
+  if (audio.blob && audio.blob.length > RUNPOD_MAX_BLOB_CHARS) throw new Error(t('rpTooLarge'));
   const ep = cfg.IVRIT_ENDPOINT_ID;
   const headers = { 'Authorization': 'Bearer ' + cfg.IVRIT_API_KEY, 'Content-Type': 'application/json' };
   onStatus(t('statusUploading'), basePct);
-  const runRes = await fetch('https://api.runpod.ai/v2/' + ep + '/run', {
+  const runRes = await runpodFetch('https://api.runpod.ai/v2/' + ep + '/run', {
     method: 'POST', headers,
-    body: JSON.stringify({ input: { engine: 'faster-whisper', model: 'ivrit-ai/whisper-large-v3-turbo-ct2', transcribe_args: { blob: base64 } } }),
+    body: JSON.stringify({ input: { engine: 'faster-whisper', model: 'ivrit-ai/whisper-large-v3-turbo-ct2', transcribe_args: audio } }),
   });
-  if (!runRes.ok) {
-    if (runRes.status === 401) throw new Error(t('missingIvrit'));
-    throw new Error('RunPod ' + runRes.status);
-  }
+  if (!runRes.ok) throw new Error(await runpodErrorMessage(runRes));
   const job = await runRes.json();
   if (!job.id) throw new Error(t('txFailed'));
 
@@ -699,11 +708,13 @@ async function transcribeViaRunpod(base64, cfg, onStatus, basePct) {
   for (let poll = 0; ; poll++) {
     if (poll >= MAX_POLLS) throw new Error(t('timeoutMsg'));
     await sleep(3000);
-    const st = await (await fetch('https://api.runpod.ai/v2/' + ep + '/status/' + job.id, { headers: { 'Authorization': 'Bearer ' + cfg.IVRIT_API_KEY } })).json();
+    const stRes = await runpodFetch('https://api.runpod.ai/v2/' + ep + '/status/' + job.id, { headers: { 'Authorization': 'Bearer ' + cfg.IVRIT_API_KEY } });
+    if (!stRes.ok) throw new Error(await runpodErrorMessage(stRes));
+    const st = await stRes.json();
     if (st.status === 'COMPLETED') {
       onStatus(t('statusTranscribingNow'), 100);
       const text = extractTranscription(st);
-      if (!text) throw new Error(t('txFailed'));
+      if (!text) throw new Error(workerError(st) || t('txFailed'));
       return text;
     }
     if (st.status === 'FAILED' || st.status === 'CANCELLED' || st.status === 'TIMED_OUT') {
@@ -711,6 +722,31 @@ async function transcribeViaRunpod(base64, cfg, onStatus, basePct) {
     }
     onStatus(st.status === 'IN_QUEUE' ? t('statusQueue') : t('statusTranscribingNow'), pct = Math.min(pct + 3, 96));
   }
+}
+
+async function runpodFetch(url, opts) {
+  try { return await fetch(url, opts); }
+  catch { throw new Error(t('rpNetwork')); }
+}
+
+// Turn a RunPod HTTP error into something the user can act on.
+async function runpodErrorMessage(res) {
+  let body = {};
+  try { body = await res.json(); } catch {}
+  if (res.status === 401 || res.status === 403) return t('missingIvrit');
+  if (body.code === 'ENDPOINT_PAUSED' || /max_workers\s*=\s*0/i.test(body.detail || '')) return t('rpPaused');
+  if (res.status === 413 || /too large|payload/i.test(body.detail || body.error || '')) return t('rpTooLarge');
+  return 'RunPod ' + res.status + (body.detail || body.error ? ' — ' + String(body.detail || body.error).slice(0, 160) : '');
+}
+
+// The ivrit.ai worker reports its own errors (e.g. a URL it couldn't download) inside the output stream.
+function workerError(st) {
+  const out = Array.isArray(st.output) ? st.output : [st.output];
+  for (const o of out) {
+    if (o && o.error) return String(o.error).slice(0, 160);
+    for (const batch of (o && o.result) || []) for (const ev of (Array.isArray(batch) ? batch : [])) if (ev && ev.error) return String(ev.error).slice(0, 160);
+  }
+  return null;
 }
 
 function extractTranscription(responseData) {
@@ -832,13 +868,10 @@ async function transcribeYoutube() {
 // Shared: fetch the audio bytes → transcribe → render transcript in the YouTube tab
 async function doYoutubeTranscription(cfg) {
   const link = state.ytData.link || state.ytData.mp3Url;
-  let base64;
-  try {
-    base64 = await fetchAudioBase64(link, (msg, pct) => setLoad('y', msg, pct));
-  } catch (e) {
-    throw new Error(t('ytFetchFail'));
-  }
-  const text = await transcribeViaRunpod(base64, cfg, (msg, pct) => setLoad('y', msg, pct), 55);
+  if (!link) throw new Error(t('ytFetchFail'));
+  // Hand the MP3 link straight to RunPod: the browser can't fetch it (no CORS on the
+  // RapidAPI CDN) and lectures are far larger than RunPod's ~10MB request limit anyway.
+  const text = await transcribeViaRunpod({ url: link }, cfg, (msg, pct) => setLoad('y', msg, pct), 55);
   setProgress('y', 100); hideLoading('y');
 
   state.ytTranscript = text;
@@ -858,18 +891,6 @@ async function doYoutubeTranscription(cfg) {
   if (state.settings.notifications) showToast(t('transcribeDone'), 'success');
 }
 
-async function fetchAudioBase64(url, onStatus) {
-  onStatus(t('statusFetching'), 50);
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error('audio ' + resp.status);
-  const buf = await resp.arrayBuffer();
-  return arrayBufferToBase64(buf);
-}
-function arrayBufferToBase64(buf) {
-  let binary = ''; const bytes = new Uint8Array(buf); const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
-  return btoa(binary);
-}
 function toggleYtSource() {
   const src = document.getElementById('y-source');
   const open = src.style.display !== 'none';
