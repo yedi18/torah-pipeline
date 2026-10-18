@@ -411,8 +411,9 @@ const T = {
     invalidUrl: 'קישור YouTube לא תקין', timeoutMsg: 'תם הזמן הקצוב להמרה', txFailed: 'התמלול נכשל',
     missingIvrit: 'חסרים מפתחות ivrit.ai — עברו להגדרות', missingRapid: 'חסר מפתח RapidAPI — עברו להגדרות',
     rpPaused: 'ה-Endpoint ב-RunPod מושהה (Max Workers = 0). היכנסו ל-RunPod → Serverless → ה-Endpoint → Edit, הגדירו Max Workers = 1 לפחות (Active Workers יכול להישאר 0), ובדקו שיש יתרה בחשבון.',
-    rpTooLarge: 'הקובץ גדול מדי לשליחה ישירה ל-RunPod (עד כ-10MB). נסו קובץ קצר/דחוס יותר (MP3 במקום WAV), או השתמשו בקישור YouTube.',
+    rpTooLarge: 'הקובץ גדול מדי לשליחה ל-RunPod (עד כ-10MB). קבצי MP3 מתחלקים אוטומטית לכל גודל — המירו את הקובץ ל-MP3 ונסו שוב.',
     rpNetwork: 'אין חיבור ל-RunPod — בדקו את החיבור לאינטרנט ונסו שוב.',
+    statusChunks: 'מתמלל... {done} מתוך {total} חלקים הושלמו',
     confirmClear: 'למחוק את כל ההיסטוריה והסטטיסטיקה?', srcRecord: 'הקלטה', srcUpload: 'קובץ', srcLink: 'יוטיוב',
     apiKeysTitle: '🔑 מפתחות API', howToGetIvrit: 'איך משיגים את המפתחות של ivrit.ai?', howToGetRapid: 'איך משיגים מפתח RapidAPI חינמי?',
     privacyNote: '🔒 המפתחות נשמרים אך ורק בדפדפן שלכם (localStorage) ונשלחים ישירות לשירותים (RunPod / RapidAPI) — הם לא עוברים בשום שרת שלנו. השירותים פועלים בתשלום לפי שימוש.',
@@ -484,8 +485,9 @@ const T = {
     invalidUrl: 'Invalid YouTube URL', timeoutMsg: 'Conversion timed out', txFailed: 'Transcription failed',
     missingIvrit: 'Missing ivrit.ai keys — go to Settings', missingRapid: 'Missing RapidAPI key — go to Settings',
     rpPaused: 'Your RunPod endpoint is paused (Max Workers = 0). In RunPod → Serverless → your endpoint → Edit, set Max Workers to at least 1 (Active Workers can stay 0), and check your account has credit.',
-    rpTooLarge: 'The file is too large to send directly to RunPod (about 10MB max). Try a shorter/compressed file (MP3 instead of WAV), or use a YouTube link.',
+    rpTooLarge: 'The file is too large to send to RunPod (about 10MB max). MP3 files are split automatically at any size — convert the file to MP3 and try again.',
     rpNetwork: 'Can\'t reach RunPod — check your internet connection and try again.',
+    statusChunks: 'Transcribing... {done} of {total} parts done',
     confirmClear: 'Clear all history and stats?', srcRecord: 'Record', srcUpload: 'File', srcLink: 'YouTube',
     apiKeysTitle: '🔑 API keys', howToGetIvrit: 'How do I get the ivrit.ai keys?', howToGetRapid: 'How do I get a free RapidAPI key?',
     privacyNote: '🔒 Your keys are stored only in your own browser (localStorage) and sent directly to the services (RunPod / RapidAPI) — they never pass through any server of ours. These services are paid, per-usage.',
@@ -669,7 +671,7 @@ async function startTranscription() {
   showLoading('t', t('statusUploading')); setProgress('t', 25);
 
   try {
-    const text = await transcribeViaRunpod({ blob: base64 }, cfg, (msg, pct) => setLoad('t', msg, pct));
+    const text = await transcribeAudioBytes(base64ToBytes(base64), cfg, (msg, pct) => setLoad('t', msg, pct));
     hideLoading('t');
     showTranscript(text);
     state.stats.transcriptions++;
@@ -724,9 +726,73 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
   }
 }
 
+// Long lectures exceed RunPod's request limit, so MP3s are cut into ~4MB pieces (≈5.3MB as base64 —
+// large bodies get dropped in practice well before the documented 10MB), transcribed in parallel,
+// and the texts joined back in order.
+const MP3_CHUNK_BYTES = 4 * 1024 * 1024;
+const CHUNK_CONCURRENCY = 3;
+
+async function transcribeAudioBytes(bytes, cfg, onStatus, basePct) {
+  basePct = basePct || 40;
+  if (!isMp3(bytes) || bytes.length <= MP3_CHUNK_BYTES) return transcribeViaRunpod({ blob: bytesToBase64(bytes) }, cfg, onStatus, basePct);
+
+  const parts = splitMp3(bytes);
+  const texts = new Array(parts.length);
+  let next = 0, done = 0;
+  const report = () => onStatus(t('statusChunks').replace('{done}', done).replace('{total}', parts.length), basePct + Math.round((96 - basePct) * done / parts.length));
+  report();
+  const worker = async () => {
+    while (next < parts.length) {
+      const i = next++;
+      texts[i] = await transcribeViaRunpod({ blob: bytesToBase64(parts[i]) }, cfg, () => {}, basePct);
+      done++; report();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(CHUNK_CONCURRENCY, parts.length) }, worker));
+  return texts.join(' ').trim();
+}
+
+function isMp3(b) {
+  return (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) || (b[0] === 0xFF && (b[1] & 0xE0) === 0xE0); // "ID3" tag or frame sync
+}
+
+// Cut on MP3 frame headers so every piece decodes cleanly on its own.
+function splitMp3(bytes) {
+  const parts = [];
+  for (let start = 0; start < bytes.length;) {
+    let end = Math.min(start + MP3_CHUNK_BYTES, bytes.length);
+    if (end < bytes.length) end = nextMp3Frame(bytes, end);
+    parts.push(bytes.subarray(start, end));
+    start = end;
+  }
+  return parts;
+}
+function nextMp3Frame(b, from) {
+  const limit = Math.min(from + 65536, b.length - 1);
+  for (let j = from; j < limit; j++) if (b[j] === 0xFF && (b[j + 1] & 0xE0) === 0xE0) return j;
+  return from;
+}
+
+function bytesToBase64(bytes) {
+  let binary = ''; const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(binary);
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+// Retries dropped connections (common on large uploads) before giving up.
 async function runpodFetch(url, opts) {
-  try { return await fetch(url, opts); }
-  catch { throw new Error(t('rpNetwork')); }
+  for (let attempt = 0; ; attempt++) {
+    try { return await fetch(url, opts); }
+    catch {
+      if (attempt >= 2) throw new Error(t('rpNetwork'));
+      await sleep(2000 * (attempt + 1));
+    }
+  }
 }
 
 // Turn a RunPod HTTP error into something the user can act on.
@@ -868,10 +934,18 @@ async function transcribeYoutube() {
 // Shared: fetch the audio bytes → transcribe → render transcript in the YouTube tab
 async function doYoutubeTranscription(cfg) {
   const link = state.ytData.link || state.ytData.mp3Url;
-  if (!link) throw new Error(t('ytFetchFail'));
-  // Hand the MP3 link straight to RunPod: the browser can't fetch it (no CORS on the
-  // RapidAPI CDN) and lectures are far larger than RunPod's ~10MB request limit anyway.
-  const text = await transcribeViaRunpod({ url: link }, cfg, (msg, pct) => setLoad('y', msg, pct), 55);
+  // The browser fetches the MP3 itself: the RapidAPI CDN allows CORS but blocks
+  // RunPod's server-side downloader (Cloudflare error 1010), so passing the URL doesn't work.
+  let bytes;
+  try {
+    setLoad('y', t('statusFetching'), 50);
+    const resp = await fetch(link);
+    if (!resp.ok) throw new Error('audio ' + resp.status);
+    bytes = new Uint8Array(await resp.arrayBuffer());
+  } catch (e) {
+    throw new Error(t('ytFetchFail'));
+  }
+  const text = await transcribeAudioBytes(bytes, cfg, (msg, pct) => setLoad('y', msg, pct), 55);
   setProgress('y', 100); hideLoading('y');
 
   state.ytTranscript = text;
