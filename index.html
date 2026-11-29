@@ -411,6 +411,7 @@ const T = {
     invalidUrl: 'קישור YouTube לא תקין', timeoutMsg: 'תם הזמן הקצוב להמרה', txFailed: 'התמלול נכשל',
     missingIvrit: 'חסרים מפתחות ivrit.ai — עברו להגדרות', missingRapid: 'חסר מפתח RapidAPI — עברו להגדרות',
     rpPaused: 'ה-Endpoint ב-RunPod מושהה (Max Workers = 0). היכנסו ל-RunPod → Serverless → ה-Endpoint → Edit, הגדירו Max Workers = 1 לפחות (Active Workers יכול להישאר 0), ובדקו שיש יתרה בחשבון.',
+    statusConverting: 'ממיר ומחלק את הקובץ…', decodeFailed: 'לא הצלחתי לפענח את הקובץ בדפדפן. נסו להמיר אותו ל-MP3.',
     rpTooLarge: 'הקובץ גדול מדי לשליחה ל-RunPod (עד כ-10MB). קבצי MP3 מתחלקים אוטומטית לכל גודל — המירו את הקובץ ל-MP3 ונסו שוב.',
     rpNetwork: 'אין חיבור ל-RunPod — בדקו את החיבור לאינטרנט ונסו שוב.',
     statusChunks: 'מתמלל... {done} מתוך {total} חלקים הושלמו',
@@ -485,6 +486,7 @@ const T = {
     invalidUrl: 'Invalid YouTube URL', timeoutMsg: 'Conversion timed out', txFailed: 'Transcription failed',
     missingIvrit: 'Missing ivrit.ai keys — go to Settings', missingRapid: 'Missing RapidAPI key — go to Settings',
     rpPaused: 'Your RunPod endpoint is paused (Max Workers = 0). In RunPod → Serverless → your endpoint → Edit, set Max Workers to at least 1 (Active Workers can stay 0), and check your account has credit.',
+    statusConverting: 'Converting and splitting the file…', decodeFailed: 'Could not decode the file in the browser. Try converting it to MP3.',
     rpTooLarge: 'The file is too large to send to RunPod (about 10MB max). MP3 files are split automatically at any size — convert the file to MP3 and try again.',
     rpNetwork: 'Can\'t reach RunPod — check your internet connection and try again.',
     statusChunks: 'Transcribing... {done} of {total} parts done',
@@ -730,13 +732,21 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
 // large bodies get dropped in practice well before the documented 10MB), transcribed in parallel,
 // and the texts joined back in order.
 const MP3_CHUNK_BYTES = 4 * 1024 * 1024;
+const DIRECT_MAX_BYTES = 5.5 * 1024 * 1024;
 const CHUNK_CONCURRENCY = 3;
 
 async function transcribeAudioBytes(bytes, cfg, onStatus, basePct) {
   basePct = basePct || 40;
-  if (!isMp3(bytes) || bytes.length <= MP3_CHUNK_BYTES) return transcribeViaRunpod({ blob: bytesToBase64(bytes) }, cfg, onStatus, basePct);
+  // MP3 is cut at 4MB; other formats (m4a…) go whole up to ~5.5MB since they can't be cut by bytes.
+  if (bytes.length <= (isMp3(bytes) ? MP3_CHUNK_BYTES : DIRECT_MAX_BYTES)) return transcribeViaRunpod({ blob: bytesToBase64(bytes) }, cfg, onStatus, basePct);
 
-  const parts = splitMp3(bytes);
+  let parts;
+  if (isMp3(bytes)) parts = splitMp3(bytes);
+  else {
+    // m4a / mp4 / wav / ogg… can't be cut by bytes: decode in the browser and cut into WAV pieces.
+    onStatus(t('statusConverting'), basePct);
+    parts = await splitViaDecode(bytes);
+  }
   const texts = new Array(parts.length);
   let next = 0, done = 0;
   const report = () => onStatus(t('statusChunks').replace('{done}', done).replace('{total}', parts.length), basePct + Math.round((96 - basePct) * done / parts.length));
@@ -766,6 +776,47 @@ function splitMp3(bytes) {
     start = end;
   }
   return parts;
+}
+// Decode any browser-supported audio/video to 16kHz mono and slice into ~2-minute WAV files (~3.8MB each).
+async function splitViaDecode(bytes) {
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  let audioBuf;
+  try {
+    const ctx = new Ctx({ sampleRate: 16000 });
+    audioBuf = await ctx.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    ctx.close();
+  } catch { throw new Error(t('decodeFailed')); }
+  const rate = audioBuf.sampleRate, n = audioBuf.length, chans = audioBuf.numberOfChannels;
+  const mono = new Float32Array(n);
+  for (let c = 0; c < chans; c++) { const d = audioBuf.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / chans; }
+  // Cut near every 2 minutes, but at the quietest 100ms within ±10s so words aren't split.
+  const per = rate * 120, win = rate / 10, span = rate * 10, parts = [];
+  let start = 0;
+  while (start < n) {
+    let end = start + per;
+    if (end >= n - span) end = n;
+    else {
+      let best = end, bestE = Infinity;
+      for (let c = end - span; c < end + span; c += win) {
+        let e = 0; for (let i = c; i < c + win; i++) e += mono[i] * mono[i];
+        if (e < bestE) { bestE = e; best = c + (win >> 1); }
+      }
+      end = best;
+    }
+    parts.push(encodeWav(mono.subarray(start, end), rate));
+    start = end;
+  }
+  return parts;
+}
+function encodeWav(samples, rate) {
+  const out = new Uint8Array(44 + samples.length * 2), v = new DataView(out.buffer);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7FFF, true); }
+  return out;
 }
 function nextMp3Frame(b, from) {
   const limit = Math.min(from + 65536, b.length - 1);
