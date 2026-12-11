@@ -706,7 +706,6 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct, allowEmpty) {
   });
   if (!runRes.ok) throw new Error(await runpodErrorMessage(runRes));
   const job = await runRes.json();
-  console.log('[RunPod] job started', job);
   if (!job.id) { console.error('[RunPod] no job id in response', job); throw new Error(t('txFailed')); }
 
   let pct = basePct + 5;
@@ -717,12 +716,11 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct, allowEmpty) {
     const stRes = await runpodFetch('https://api.runpod.ai/v2/' + ep + '/status/' + job.id, { headers: { 'Authorization': 'Bearer ' + cfg.IVRIT_API_KEY } });
     if (!stRes.ok) throw new Error(await runpodErrorMessage(stRes));
     const st = await stRes.json();
-    console.log('[RunPod] status', job.id, st.status);
     if (st.status === 'COMPLETED') {
       onStatus(t('statusTranscribingNow'), 100);
       const text = extractTranscription(st);
       if (!text) {
-        console.warn('[RunPod] COMPLETED but no text extracted', st);
+        console.warn('[RunPod] no speech detected in audio', job.id);
         const we = workerError(st);
         if (we) throw new Error(we);
         if (allowEmpty) return ''; // silent/music-only chunk — don't fail the whole lecture
@@ -765,7 +763,6 @@ async function transcribeAudioBytes(bytes, cfg, onStatus, basePct) {
     while (next < parts.length) {
       const i = next++;
       texts[i] = await transcribeViaRunpod({ blob: bytesToBase64(parts[i]) }, cfg, () => {}, basePct, true);
-      console.log('[chunk ' + (i + 1) + '/' + parts.length + '] chars:', texts[i].length);
       done++; report();
     }
   };
