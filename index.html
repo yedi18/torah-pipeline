@@ -682,6 +682,7 @@ async function startTranscription() {
     if (state.settings.saveHistory) addHistory({ id: Date.now().toString(), source, timestamp: Date.now(), text, title: source === 'upload' ? (state.fileName || '') : '' });
     if (state.settings.notifications) showToast(t('transcribeDone'), 'success');
   } catch (err) {
+    console.error('[transcribe]', err);
     hideLoading('t'); showError('t', err.message);
     if (state.settings.notifications) showToast('❌ ' + err.message, 'error');
   }
@@ -693,7 +694,7 @@ const RUNPOD_MAX_BLOB_CHARS = 9.5 * 1024 * 1024;
 
 // `audio` is either { blob: base64 } or { url } — the ivrit.ai worker accepts both,
 // and a URL lets RunPod pull large files itself (no browser download, no size limit).
-async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
+async function transcribeViaRunpod(audio, cfg, onStatus, basePct, allowEmpty) {
   basePct = basePct || 40;
   if (audio.blob && audio.blob.length > RUNPOD_MAX_BLOB_CHARS) throw new Error(t('rpTooLarge'));
   const ep = cfg.IVRIT_ENDPOINT_ID;
@@ -705,7 +706,8 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
   });
   if (!runRes.ok) throw new Error(await runpodErrorMessage(runRes));
   const job = await runRes.json();
-  if (!job.id) throw new Error(t('txFailed'));
+  console.log('[RunPod] job started', job);
+  if (!job.id) { console.error('[RunPod] no job id in response', job); throw new Error(t('txFailed')); }
 
   let pct = basePct + 5;
   const MAX_POLLS = 200; // ~10 min at 3s/poll — safety cap so a stuck job can't spin forever
@@ -715,13 +717,21 @@ async function transcribeViaRunpod(audio, cfg, onStatus, basePct) {
     const stRes = await runpodFetch('https://api.runpod.ai/v2/' + ep + '/status/' + job.id, { headers: { 'Authorization': 'Bearer ' + cfg.IVRIT_API_KEY } });
     if (!stRes.ok) throw new Error(await runpodErrorMessage(stRes));
     const st = await stRes.json();
+    console.log('[RunPod] status', job.id, st.status);
     if (st.status === 'COMPLETED') {
       onStatus(t('statusTranscribingNow'), 100);
       const text = extractTranscription(st);
-      if (!text) throw new Error(workerError(st) || t('txFailed'));
+      if (!text) {
+        console.warn('[RunPod] COMPLETED but no text extracted', st);
+        const we = workerError(st);
+        if (we) throw new Error(we);
+        if (allowEmpty) return ''; // silent/music-only chunk — don't fail the whole lecture
+        throw new Error(t('txFailed'));
+      }
       return text;
     }
     if (st.status === 'FAILED' || st.status === 'CANCELLED' || st.status === 'TIMED_OUT') {
+      console.error('[RunPod] job ended with', st.status, st);
       throw new Error((st.error && String(st.error).slice(0, 120)) || t('txFailed'));
     }
     onStatus(st.status === 'IN_QUEUE' ? t('statusQueue') : t('statusTranscribingNow'), pct = Math.min(pct + 3, 96));
@@ -754,12 +764,15 @@ async function transcribeAudioBytes(bytes, cfg, onStatus, basePct) {
   const worker = async () => {
     while (next < parts.length) {
       const i = next++;
-      texts[i] = await transcribeViaRunpod({ blob: bytesToBase64(parts[i]) }, cfg, () => {}, basePct);
+      texts[i] = await transcribeViaRunpod({ blob: bytesToBase64(parts[i]) }, cfg, () => {}, basePct, true);
+      console.log('[chunk ' + (i + 1) + '/' + parts.length + '] chars:', texts[i].length);
       done++; report();
     }
   };
   await Promise.all(Array.from({ length: Math.min(CHUNK_CONCURRENCY, parts.length) }, worker));
-  return texts.join(' ').trim();
+  const full = texts.join(' ').trim();
+  if (!full) throw new Error(t('txFailed'));
+  return full;
 }
 
 function isMp3(b) {
@@ -937,6 +950,7 @@ async function convertYoutube() {
       if (state.settings.notifications) showToast(t('convertDone'), 'success');
     }
   } catch (err) {
+    console.error('[youtube]', err);
     hideLoading('y'); showError('y', err.message);
     if (state.settings.notifications) showToast('❌ ' + err.message, 'error');
   }
@@ -976,6 +990,7 @@ async function transcribeYoutube() {
   try {
     await doYoutubeTranscription(cfg);
   } catch (err) {
+    console.error('[youtube]', err);
     hideLoading('y'); showError('y', err.message);
     if (state.settings.notifications) showToast('❌ ' + err.message, 'error');
   }
@@ -994,6 +1009,7 @@ async function doYoutubeTranscription(cfg) {
     if (!resp.ok) throw new Error('audio ' + resp.status);
     bytes = new Uint8Array(await resp.arrayBuffer());
   } catch (e) {
+    console.error('[youtube] audio fetch failed', link, e);
     throw new Error(t('ytFetchFail'));
   }
   const text = await transcribeAudioBytes(bytes, cfg, (msg, pct) => setLoad('y', msg, pct), 55);
